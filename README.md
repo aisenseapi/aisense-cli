@@ -168,7 +168,8 @@ bash build.sh windows-x64 x86_64-pc-windows-msvc
 ```
 
 `try-live.py` opens two private tunnels through the live service, sends made-up content through them and calls three of
-the free tools, on Linux or macOS. The workflow `live` does that with the programs of a build.
+the free tools, on Linux or macOS. `try-public.py` tries public tunnels, and holds tunnels open while the operator tries
+the stops. The workflow `live` runs either with the programs of a build.
 
 The `lab` feature is for a test chain on one machine: `AISENSE_TUNNEL_LAB_API` and `AISENSE_TUNNEL_LAB_CONNECT` then
 name loopback for the API and the connect host, without TLS. A build without the feature ignores both, and a test
@@ -188,7 +189,7 @@ holds it to that. A release is built without it.
 | `src/keys.rs` | The keys and their verifiers |
 | `licenses.mjs` | Gathers the license texts of the packages the program is compiled from |
 | `build.sh` | Builds, tests and packs the program |
-| `try-live.py` | Tries the program against the live service |
+| `try-live.py`, `try-public.py` | Try the program against the live service |
 
 ## License
 

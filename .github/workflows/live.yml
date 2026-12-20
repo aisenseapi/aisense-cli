@@ -1,5 +1,6 @@
 # The programs of a build, tried against the live service on machines of their own kind. Started by hand, with the
-# number of the run that built them. Each machine opens two private tunnels, one after the other, with made-up content.
+# number of the run that built them. With made-up content each machine opens two private tunnels one after the other
+# (tunnels), or public ones (public), or holds a public and a private tunnel open until the operator stops them (hold).
 name: live
 
 on:
@@ -9,6 +10,12 @@ on:
         description: The number of the build run
         required: true
         type: string
+      what:
+        description: What is tried
+        required: false
+        default: tunnels
+        type: choice
+        options: [tunnels, public, hold]
 
 permissions:
   actions: read
@@ -22,7 +29,7 @@ jobs:
   live:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -47,8 +54,14 @@ jobs:
           shasum -a 256 program.tar.gz
           mkdir program
           tar -xzf program.tar.gz -C program
-      - name: Two private tunnels through the live service
+      - name: Through the live service
+        env:
+          WHAT: ${{ inputs.what }}
         run: |
           uname -sm
           python3 --version
-          python3 -I try-live.py program/*/aisense
+          case "$WHAT" in
+            public) python3 -I try-public.py program/*/aisense ;;
+            hold) python3 -I try-public.py program/*/aisense --hold ;;
+            *) python3 -I try-live.py program/*/aisense ;;
+          esac
