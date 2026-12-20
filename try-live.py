@@ -6,7 +6,7 @@ service behind them and made-up content, and three of the free tools. About fort
 It prints one line for each step, and never an address or a key. It ends with 1 when a step failed.
 """
 import hashlib, http.client, http.server, os, re, signal, stat, subprocess, sys, tempfile, threading, time
-BIN, PATH, wrong = sys.argv[1], '/hooks/pilot', []
+BIN, PATH, wrong = os.path.abspath(sys.argv[1]), '/hooks/pilot', []
 sha = lambda b: hashlib.sha256(b).hexdigest()
 seen, answer = [], {'status': 200, 'type': 'application/json', 'body': b'{"ok":true}'}
 
