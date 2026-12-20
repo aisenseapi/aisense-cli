@@ -1,0 +1,54 @@
+# The programs of a build, tried against the live service on machines of their own kind. Started by hand, with the
+# number of the run that built them. Each machine opens two private tunnels, one after the other, with made-up content.
+name: live
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: The number of the build run
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  live:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-arm64
+            machine: ubuntu-24.04-arm
+          - name: macos
+            machine: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The archive of the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+          NAME: ${{ matrix.name }}
+        run: |
+          case "$RUN" in ''|*[!0-9]*) echo "a run has a number"; exit 1 ;; esac
+          id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" --jq ".artifacts[] | select(.name | endswith(\"-$NAME.tar.gz\")) | .id")"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > program.tar.gz
+          shasum -a 256 program.tar.gz
+          mkdir program
+          tar -xzf program.tar.gz -C program
+      - name: Two private tunnels through the live service
+        run: |
+          uname -sm
+          python3 --version
+          python3 -I try-live.py program/*/aisense
