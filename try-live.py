@@ -1,5 +1,5 @@
 """The program against the live service, on Linux or macOS: two private tunnels, one after the other, with a made-up
-service behind them and made-up content. About thirty-five calls and seven megabytes.
+service behind them and made-up content, and three of the free tools. About forty calls and seven megabytes.
 
   python3 -I try-live.py <program>
 
@@ -105,5 +105,16 @@ def ctrl_c():
     two = Tunnel(ttl='2m'); same(two.call()[0], 200, 'a call'); two.p.send_signal(signal.SIGINT); same(two.ended(), 0, 'exit')
     same((os.path.exists(two.file), two.call()[0]), (False, 410), 'the key file, and a call afterwards'); return 'exit 0, the key file is gone, then 410'
 step('a second tunnel, and Ctrl+C (SIGINT)', ctrl_c)
+def tools():
+    place = tempfile.mkdtemp(prefix='aisense-tools-'); text = 'bl\u00e5b\u00e6r\n'.encode()
+    def run(*words, stdin=None):
+        p = subprocess.run([BIN, *words], input=stdin, capture_output=True, timeout=60, cwd=place, env={**os.environ, 'HOME': place, 'XDG_CACHE_HOME': place})
+        same(p.returncode, 0, f'{words[0]} {p.stderr.decode()[:200]}'); return p.stdout.decode()
+    listed = run('tools').splitlines(); assert any(l.startswith('hash_data ') for l in listed), 'no hash_data in the list'
+    same(run('hash_data', 'algorithm=sha256', 'data=@-', '--get', 'sha256_hash', stdin=text), sha(text) + '\n', 'the hash')
+    run('create_qr_code', 'text=https://example.com', '--save', 'qr.png')
+    same(run('read_qr_code', 'image_base64=@qr.png', '--get', 'qrcode_content'), 'https://example.com\n', 'what the picture says')
+    return 'a hash of standard input, and a QR code as a file and read back'
+step('the free tools as commands', tools)
 if one and one.p.poll() is None: one.p.kill()
 print('pilot: passed' if not wrong else f'pilot: {len(wrong)} steps FAILED'); raise SystemExit(1 if wrong else 0)

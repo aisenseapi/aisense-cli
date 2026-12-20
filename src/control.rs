@@ -121,12 +121,14 @@ fn told(status: u16, body: &[u8]) -> String {
     let Ok(Refusal { error: Some(error), fix }) = serde_json::from_slice::<Refusal>(body) else {
         return format!("The service answered {status}.");
     };
-    let error = error.trim();
-    let fix = fix.unwrap_or_default();
-    let fix = fix.trim();
-    if error.is_empty() {
+    if error.trim().is_empty() {
         return format!("The service answered {status}.");
     }
+    sentences(&error, &fix.unwrap_or_default())
+}
+
+pub fn sentences(error: &str, fix: &str) -> String {
+    let (error, fix) = (error.trim(), fix.trim());
     let stop = if error.ends_with(['.', '!', '?', ':']) { "" } else { "." };
     if fix.is_empty() { format!("{error}{stop}") } else { format!("{error}{stop} {fix}") }
 }

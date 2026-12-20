@@ -1,4 +1,5 @@
-//! aisense, the AI SENSE command line: tunnel, and licenses for the notices of the code it is compiled from.
+//! aisense, the AI SENSE command line: tunnel, the free tools by name, and licenses for the notices of the code it is
+//! compiled from.
 mod control;
 mod forward;
 mod headers;
@@ -6,17 +7,25 @@ mod keys;
 mod local;
 mod relay;
 mod stop;
+mod tools;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use std::io::Write;
+use std::io::{ErrorKind, IsTerminal, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 /// Written by licenses.mjs from the packages in Cargo.lock. `node licenses.mjs --check` fails when it is not theirs.
 const LICENSES: &str = include_str!("../vendor/THIRD-PARTY-LICENSES.txt");
 
+const AFTER: &str = "\
+Every free AI SENSE tool is a command too. What it takes is written name=value:
+
+  aisense tools hash
+  aisense hash_data --help
+  aisense hash_data algorithm=sha256 data=hello";
+
 #[derive(Parser)]
-#[command(name = "aisense", version, about = "The AI SENSE command line")]
+#[command(name = "aisense", version, about = "The AI SENSE command line", after_help = AFTER)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -26,8 +35,15 @@ struct Cli {
 enum Command {
     /// Give a service on this machine a temporary public address
     Tunnel(TunnelArgs),
+    /// List the free tools, or find one by a word
+    Tools {
+        /// Words in the name or the description of the tool
+        words: Vec<String>,
+    },
     /// Print the licenses of the code this program is compiled from
     Licenses,
+    #[command(external_subcommand)]
+    Tool(Vec<String>),
 }
 
 #[derive(Clone, Copy, PartialEq, ValueEnum)]
@@ -91,24 +107,49 @@ fn parse_ttl(text: &str) -> Result<u32, String> {
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let args = match Cli::parse().command {
-        Command::Tunnel(args) => args,
-        Command::Licenses => {
-            // A reader that has seen enough, such as `| head`, is no error.
-            let _ = std::io::stdout().write_all(LICENSES.as_bytes());
-            return ExitCode::SUCCESS;
-        }
-    };
-    #[cfg(all(windows, feature = "lab"))]
-    hear_ctrl_c();
+    let command = Cli::parse().command;
     // One provider of cryptography for every TLS connection this program makes.
     let _ = rustls::crypto::ring::default_provider().install_default();
-    match relay::run(args).await {
+    let done = match command {
+        Command::Tunnel(args) => {
+            #[cfg(all(windows, feature = "lab"))]
+            hear_ctrl_c();
+            relay::run(args).await
+        }
+        Command::Tools { words } => tools::list(&words, &place()).await.and_then(say),
+        Command::Tool(words) => tools::call(&words, &place()).await.and_then(say),
+        Command::Licenses => say(tools::Said { out: LICENSES.into(), ..Default::default() }),
+    };
+    match done {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
             eprintln!("aisense: {message}");
             ExitCode::FAILURE
         }
+    }
+}
+
+fn place() -> tools::Place {
+    tools::Place {
+        ends: control::endpoints(),
+        copy: tools::copy_file(),
+        folder: PathBuf::new(),
+        terminal: std::io::stdout().is_terminal(),
+        stdin: || tools::read_some(std::io::stdin().lock()),
+    }
+}
+
+/// A reader that has seen enough, such as `| head`, is no error. A full disk is one, for then the answer is lost.
+fn say(said: tools::Said) -> Result<(), String> {
+    let mut out = std::io::stdout().lock();
+    let written = out.write_all(&said.out).and_then(|()| out.flush());
+    if let Some(note) = said.note {
+        eprintln!("{note}");
+    }
+    match (written, said.wrong) {
+        (Err(error), _) if error.kind() != ErrorKind::BrokenPipe => Err(format!("The answer could not be written: {}.", error.kind())),
+        (_, Some(wrong)) => Err(wrong),
+        _ => Ok(()),
     }
 }
 

@@ -1,7 +1,8 @@
 # aisense
 
 The AI SENSE command line. `aisense tunnel` gives a service on your own machine a temporary public address, so a
-webhook can reach it while you work on it. It needs no account.
+webhook can reach it while you work on it. [The free tools](#the-free-tools) are commands too, such as
+`aisense hash_data` and `aisense create_qr_code`. Neither needs an account.
 
 ```sh
 aisense tunnel 3000 --path /hooks/demo --public --once
@@ -52,7 +53,50 @@ The answer of your service goes back with its status and up to 5 000 000 bytes. 
 everything else as plain text, HTML with it, so no one can show a web page from a tunnel's address. A redirect is not
 passed on.
 
-## What the program holds to
+## The free tools
+
+Every free tool of AI SENSE is a command. What a tool takes is written `name=value`:
+
+```sh
+aisense tools hash
+aisense hash_data --help
+aisense hash_data algorithm=sha256 data=hello
+aisense create_qr_code text=https://example.com --save qr.png
+aisense generate_uuid --get uuid
+```
+
+`aisense tools` lists them all, and a word after it finds those that have it. The program asks the service for the list and
+keeps a copy for up to a day, so a new tool is a new command in the program you already have.
+
+| You write | What it means |
+|---|---|
+| `name=value` | Words, a number, `true` or `false`, or JSON, by what the tool takes |
+| `name=@file` | The value from a file. Where the name ends in `_base64` the file goes in as it is, and the program encodes it |
+| `name=@-` | The value from standard input |
+| `name=@@value` | A value that itself begins with `@` |
+| `name=a name=b` | A list, one item at a time. The whole list as JSON in brackets works too |
+| `--save FILE` | Keeps the file in the answer. Nothing is written over |
+| `--get FIELD` | Prints one field alone, with a line break after it. `a.b.0` reaches into the answer |
+| `--json` | Prints the answer as JSON on one line, also when the tool says no |
+| `--help` | What the tool does and what it takes |
+
+- **A call is sent once.** When no answer comes, the program tells you that the tool may have done its work, and leaves
+  the next step to you.
+- **An answer is given in full.** Some hold a key that is shown once. If the field you name after `--get` is not there,
+  the whole answer stands on standard error. A file that may not come again is kept in the folder you stand in, also
+  when you left out `--save`.
+- **Keys can stay out of the history.** Write `owner_token=@token.txt`. The line break an editor ends a file with is left
+  out of a key.
+- **The program keeps the list of tools, and nothing you send or receive.**
+- **A call holds at most 256 KB** with everything in it. `POST` a larger file to
+  `https://aisenseapi.com/services/v1/storage`, and give the tool the `storage_id` from the answer.
+
+The exit status is 0 when the tool did what was asked. Otherwise it is 1, with the reason on standard error.
+
+Windows PowerShell 5.1 takes the quotes out of JSON in a command. Put the JSON in a file there, and write
+`name=@file.json`. Git Bash turns `data=/a/b` into a place on the disk too, so `MSYS_NO_PATHCONV=1` helps here as well.
+
+## What the tunnel holds to
 
 - **One target.** The port and path are chosen at the keyboard. Every call from the service is checked against them
   again before anything goes to the port: the method, the exact path, the headers that may pass and the size. A call
@@ -91,8 +135,8 @@ library of the machine, the one for macOS is for both kinds of Mac, and the one 
 bash build.sh windows-x64 x86_64-pc-windows-msvc
 ```
 
-`try-live.py` opens two private tunnels through the live service and sends made-up content through them, on Linux or
-macOS. The workflow `live` does that with the programs of a build.
+`try-live.py` opens two private tunnels through the live service, sends made-up content through them and calls three of
+the free tools, on Linux or macOS. The workflow `live` does that with the programs of a build.
 
 The `lab` feature is for a test chain on one machine: `AISENSE_TUNNEL_LAB_API` and `AISENSE_TUNNEL_LAB_CONNECT` then
 name loopback for the API and the connect host, without TLS. A build without the feature ignores both, and a test
@@ -103,6 +147,8 @@ holds it to that. A release is built without it.
 | `src/main.rs` | The command line |
 | `src/relay.rs` | A tunnel from start to stop: the request, the socket, the calls and the end |
 | `src/control.rs` | The calls to the API, and the check of the answer before anything connects |
+| `src/tools.rs` | The free tools as commands: the list, the arguments and the answer |
+| `src/tools/tests.rs` | Their tests, against a small server of their own that counts what it gets |
 | `src/forward.rs` | One call to your service, read under a limit |
 | `src/local.rs` | The rules for what may reach the port |
 | `src/headers.rs`, `src/headers.txt` | The headers and the kinds of body that may, and whose each header is |
