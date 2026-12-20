@@ -494,6 +494,8 @@ async fn a_file_in_storage_is_fetched_from_the_service_alone_and_never_when_its_
         assert_eq!(said.out.is_empty(), !more.is_empty(), "what is saved is no error any longer");
         assert_eq!(std::fs::read(folder.0.join(format!("{n}.pdf"))).unwrap(), b"%PDF-1");
         assert_eq!(stand.heard.lock().unwrap().last().unwrap().path, format!("/services/v1/storage/{ID}"));
+        let told = call(&words("generate_uuid"), &place(&stand.home, None, false)).await.unwrap();
+        assert_eq!(told.wrong.as_deref(), (!more.is_empty()).then_some("The object is larger than 4 MB; fetch it from storage_url. --save FILE fetches it."));
     }
     let stand = stored(&own, r#","downloads_max":1,"downloads_left":1"#);
     let said = call(&save("limited"), &place(&stand.home, None, false)).await.unwrap();

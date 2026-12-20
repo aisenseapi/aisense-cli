@@ -127,7 +127,8 @@ pub async fn call(words: &[String], place: &Place) -> Result<Said, String> {
             return Ok(Said { note: Some(save(path, &kind, &bytes)?), ..Default::default() });
         }
         let out = if asked.json { format!("{}\n", in_one_line(&result)).into_bytes() } else { Vec::new() };
-        return Ok(Said { out, note: None, wrong: Some(refusal(&result)) });
+        let way = if stored.is_some() { " --save FILE fetches it." } else { "" };
+        return Ok(Said { out, note: None, wrong: Some(refusal(&result) + way) });
     }
     let files = files(&result);
     let mut said = match shown(&result, &asked, place.terminal) {
