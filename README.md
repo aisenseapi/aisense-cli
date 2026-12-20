@@ -4,6 +4,38 @@ The AI SENSE command line. `aisense tunnel` gives a service on your own machine 
 webhook can reach it while you work on it. [The free tools](#the-free-tools) are commands too, such as
 `aisense hash_data` and `aisense create_qr_code`. Neither needs an account.
 
+The guides are at <https://aisense.no/tunnel> and <https://aisense.no/command-line>.
+
+## Get the program
+
+On Linux:
+
+```sh
+curl -fsSL https://github.com/aisenseapi/aisense-cli/releases/latest/download/aisense-linux-x64.tar.gz | tar -xz
+cd aisense-linux-x64
+```
+
+On a Mac, with an Apple or an Intel processor:
+
+```sh
+curl -fsSL https://github.com/aisenseapi/aisense-cli/releases/latest/download/aisense-macos.tar.gz | tar -xz
+cd aisense-macos
+```
+
+On Windows, in PowerShell:
+
+```powershell
+curl.exe -fsSLO https://github.com/aisenseapi/aisense-cli/releases/latest/download/aisense-windows-x64.zip
+tar.exe -xf aisense-windows-x64.zip
+cd aisense-windows-x64
+```
+
+Linux on ARM has `aisense-linux-arm64.tar.gz`. `SHA256SUMS` in each release has the checksums of its archives. The
+program is one file. Run it where it lies as `./aisense`, on Windows as `.\aisense.exe`, or put it in a folder of your
+`PATH` to write `aisense` as below.
+
+## A webhook on your own machine
+
 ```sh
 aisense tunnel 3000 --path /hooks/demo --public --once
 ```

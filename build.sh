@@ -7,7 +7,8 @@
 #   bash build.sh macos aarch64-apple-darwin x86_64-apple-darwin
 #
 # The two kinds of Mac become one program. The archive has the program, README.md, LICENSE and the licenses of what the
-# program is compiled from. Nothing here calls the service.
+# program is compiled from. Its name has no version, so a link to the latest release stays the same. Nothing here calls the
+# service.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -17,7 +18,7 @@ name="${1:-}"
 [ $# -ge 2 ] || fail "use: bash build.sh <name> <target> [<target>]"
 shift
 version="$(sed -n 's/^version = "\([0-9.]*\)"$/\1/p' Cargo.toml | head -n 1)"
-folder="aisense-$version-$name"
+folder="aisense-$name"
 toolchain="$(rustc --print sysroot)"
 program=aisense
 case "$1" in *-windows-*) program=aisense.exe ;; esac
