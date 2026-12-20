@@ -2,7 +2,7 @@
 name = "aisense"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.88"
 description = "AI SENSE Tunnel: a temporary public address for a service on your own machine"
 license = "MIT"
 repository = "https://github.com/aisenseapi/aisense-cli"

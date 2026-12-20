@@ -14,6 +14,8 @@ import {fileURLToPath} from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FILE = join(HERE, "vendor", "THIRD-PARTY-LICENSES.txt");
+// The program for Linux is linked with musl, as the Rust toolchain brings it. A release build checks the version.
+const MUSL = "musl 1.2.5", MUSL_FILE = join(HERE, "vendor", "musl-1.2.5-COPYRIGHT.txt");
 const TARGETS = ["x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu",
   "x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl", "x86_64-apple-darwin", "aarch64-apple-darwin"];
 const LICENSE_FILE = /^(licen[cs]e|copying|copyright|notice|unlicense)([-._].*)?$/i;
@@ -72,6 +74,8 @@ if (without.length) {
   process.exit(1);
 }
 
+texts.set(MUSL, {number: texts.size + 1, text: tidy(readFileSync(MUSL_FILE, "utf8")), from: [`${MUSL}, in the program for Linux`]});
+
 const wide = Math.max(...rows.map(r => r[0].length)), wider = Math.max(...rows.map(r => r[1].length));
 const out = `Third-party licenses of aisense, the AI SENSE command line
 
@@ -81,6 +85,8 @@ it states and the number of every license text it carries. A text that several p
 The Rust standard library is compiled in as well. It is copyright The Rust Project Developers, under MIT OR
 Apache-2.0, with parts under other terms. They are listed in COPYRIGHT-library.html of the Rust release that
 built the program, and that file is part of every release of aisense.
+
+The program for Linux is linked with ${MUSL}, a C library. Its notice is the last text of this file.
 
 Packages
 

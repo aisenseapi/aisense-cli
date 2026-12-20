@@ -38,6 +38,9 @@ aisense tunnel 3000 --path /events --max-requests 10 --ttl 30m --visitor-key-fil
 | `--ttl` | How long the tunnel lives, one minute to 24 hours: `90s`, `15m`, `2h`. The default is `60m` |
 | `--mode` | `webhook`, which is the default. `preview` is refused: the page preview is not built |
 
+Git Bash on Windows turns a word that begins with a slash into a place on the disk. Put `MSYS_NO_PATHCONV=1` before the
+command there. PowerShell and the command prompt leave the path as it is.
+
 ## What a call can carry
 
 A call is a POST with a body of up to 1 000 000 bytes, sent as `application/json`, `text/plain` or
@@ -67,7 +70,7 @@ service goes back with its status, its content type and up to 5 000 000 bytes.
 
 ## Building and testing
 
-With Rust 1.85 or later:
+With Rust 1.88 or later:
 
 ```sh
 cargo build --release
@@ -75,6 +78,14 @@ cargo test
 ```
 
 The program is then `target/release/aisense`, and `aisense.exe` on Windows.
+
+`build.sh` makes what is given out: it tests the program, builds it, packs it with its licenses into `dist/` and tries
+what comes out of the archive. The workflow `build` runs it on Linux, Windows and macOS. The program for Linux needs no
+library of the machine, the one for macOS is for both kinds of Mac, and the one for Windows needs no Visual C++ package.
+
+```sh
+bash build.sh windows-x64 x86_64-pc-windows-msvc
+```
 
 The `lab` feature is for a test chain on one machine: `AISENSE_TUNNEL_LAB_API` and `AISENSE_TUNNEL_LAB_CONNECT` then
 name loopback for the API and the connect host, without TLS. A build without the feature ignores both, and a test
@@ -90,6 +101,7 @@ holds it to that. A release is built without it.
 | `src/stop.rs` | The wish to stop, heard by one listener for the whole run |
 | `src/keys.rs` | The keys and their verifiers |
 | `licenses.mjs` | Gathers the license texts of the packages the program is compiled from |
+| `build.sh` | Builds, tests and packs the program |
 
 ## License
 

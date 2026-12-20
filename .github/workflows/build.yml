@@ -1,0 +1,82 @@
+# The programs for Windows, Linux and macOS: built, tested and packed by build.sh on a machine of each kind.
+# Started by hand, under Actions, build, Run workflow. It publishes nothing. The archives lie on the run for two weeks.
+name: build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The version the programs are built with, and whose COPYRIGHT-library.html goes into every archive.
+  RUST: 1.98.0
+  # The oldest version that builds them, as Cargo.toml and README.md say.
+  OLDEST_RUST: 1.88.0
+  CARGO_TERM_COLOR: never
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  source:
+    name: licenses and the oldest Rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The oldest Rust that Cargo.toml names builds it
+        run: |
+          grep -x "rust-version = \"${OLDEST_RUST%.0}\"" Cargo.toml
+          rustup toolchain install "$OLDEST_RUST" --profile minimal --no-self-update
+          cargo "+$OLDEST_RUST" check --locked
+      - name: The license texts are those of the packages
+        run: |
+          cargo fetch --locked
+          node licenses.mjs --check
+
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x64
+            machine: ubuntu-24.04
+            targets: x86_64-unknown-linux-musl
+          - name: linux-arm64
+            machine: ubuntu-24.04-arm
+            targets: aarch64-unknown-linux-musl
+          - name: windows-x64
+            machine: windows-2022
+            targets: x86_64-pc-windows-msvc
+          - name: macos
+            machine: macos-15
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust
+        run: |
+          rustup toolchain install "$RUST" --profile minimal --no-self-update
+          rustup default "$RUST"
+          rustup target add ${{ matrix.targets }}
+      - name: The C compiler for musl
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -q -y musl-tools
+      - name: Build, test and pack
+        run: bash build.sh ${{ matrix.name }} ${{ matrix.targets }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/aisense-*
+          archive: false
+          if-no-files-found: error
+          retention-days: 14

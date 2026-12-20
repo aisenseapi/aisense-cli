@@ -107,12 +107,20 @@ fn key_file(path: &std::path::Path) -> std::io::Result<std::fs::File> {
     std::fs::OpenOptions::new().write(true).create_new(true).open(path)
 }
 
+/// Why the port or the path was refused. Git Bash on Windows turns a word that begins with a slash into a place on the
+/// disk before the program sees it, and the user cannot tell that from the rule for paths.
+fn refused_target(path: &str) -> String {
+    if cfg!(windows) && path.as_bytes().get(1) == Some(&b':') {
+        return format!("The shell turned the path into {path}. Git Bash does that to a word that begins with a slash. Put MSYS_NO_PATHCONV=1 before the command, or use PowerShell.");
+    }
+    "The port must be 1024 to 65535, and the path a plain one such as /hooks/demo, without a query.".to_string()
+}
+
 pub async fn run(args: TunnelArgs) -> Result<(), String> {
     if args.preview() {
         return Err("Page preview is not open yet. Use --mode webhook.".to_string());
     }
-    let local = Local::new(args.port, &args.path, Mode::Webhook)
-        .map_err(|_| "The port must be 1024 to 65535, and the path a plain one such as /hooks/demo, without a query.".to_string())?;
+    let local = Local::new(args.port, &args.path, Mode::Webhook).map_err(|_| refused_target(&args.path))?;
     let local = Arc::new(local);
     if !args.public && args.visitor_key_file.is_none() {
         return Err("A private tunnel needs --visitor-key-file FILE, where the key for the caller is written. Use --public to let anyone with the link call it.".to_string());
@@ -255,4 +263,18 @@ async fn serve(args: &TunnelArgs, local: &Arc<Local>, ends: &control::Endpoints,
         let _ = tokio::time::timeout(Duration::from_millis(500), sink.send(Message::Close(None))).await;
     }
     Ok(end)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::refused_target;
+
+    #[test]
+    fn a_path_the_shell_has_rewritten_is_told_as_that() {
+        let said = refused_target("C:/Program Files/Git/hooks/demo");
+        assert_eq!(said.contains("MSYS_NO_PATHCONV=1"), cfg!(windows), "{said}");
+        for path in ["/a?x=1", "", "/"] {
+            assert!(refused_target(path).starts_with("The port must be 1024 to 65535"), "{path}");
+        }
+    }
 }
