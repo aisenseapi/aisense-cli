@@ -1,6 +1,7 @@
 //! aisense, the AI SENSE command line: tunnel, and licenses for the notices of the code it is compiled from.
 mod control;
 mod forward;
+mod headers;
 mod keys;
 mod local;
 mod relay;

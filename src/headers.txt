@@ -1,0 +1,108 @@
+# The headers the service passes on beside Content-Type, as each sender's own documentation names them. The service
+# holds the same list, and headers.rs the wider bound this program keeps. One name a line, in lower case.
+
+# Stripe
+stripe-signature
+# GitHub. Bitbucket, Jira, Intercom and others sign with one of the first two as well
+x-hub-signature-256
+x-hub-signature
+x-github-event
+x-github-delivery
+x-github-hook-id
+# GitLab
+x-gitlab-event
+x-gitlab-token
+x-gitlab-event-uuid
+x-gitlab-webhook-uuid
+x-gitlab-instance
+idempotency-key
+# Bitbucket
+x-event-key
+x-hook-uuid
+x-request-uuid
+x-attempt-number
+# Standard Webhooks, a form many senders share
+webhook-id
+webhook-timestamp
+webhook-signature
+# Svix, which sends for many services
+svix-id
+svix-timestamp
+svix-signature
+# Shopify
+x-shopify-hmac-sha256
+x-shopify-topic
+x-shopify-shop-domain
+x-shopify-webhook-id
+x-shopify-event-id
+x-shopify-api-version
+x-shopify-triggered-at
+# Slack
+x-slack-signature
+x-slack-request-timestamp
+x-slack-retry-num
+x-slack-retry-reason
+# Discord
+x-signature-ed25519
+x-signature-timestamp
+# Linear
+linear-signature
+linear-event
+linear-delivery
+linear-timestamp
+# Twilio and SendGrid
+x-twilio-signature
+i-twilio-idempotency-token
+x-twilio-email-event-webhook-signature
+x-twilio-email-event-webhook-timestamp
+# PayPal
+paypal-transmission-id
+paypal-transmission-time
+paypal-transmission-sig
+paypal-cert-url
+paypal-auth-algo
+# Square, Paddle and Lemon Squeezy
+x-square-hmacsha256-signature
+paddle-signature
+x-signature
+x-event-name
+# WooCommerce
+x-wc-webhook-signature
+x-wc-webhook-topic
+x-wc-webhook-resource
+x-wc-webhook-event
+x-wc-webhook-id
+x-wc-webhook-delivery-id
+x-wc-webhook-source
+# Zoom
+x-zm-signature
+x-zm-request-timestamp
+# HubSpot
+x-hubspot-signature
+x-hubspot-signature-v3
+x-hubspot-signature-version
+x-hubspot-request-timestamp
+# Zendesk
+x-zendesk-webhook-signature
+x-zendesk-webhook-signature-timestamp
+# Sentry
+sentry-hook-resource
+sentry-hook-signature
+sentry-hook-timestamp
+# Twitch
+twitch-eventsub-message-id
+twitch-eventsub-message-timestamp
+twitch-eventsub-message-signature
+twitch-eventsub-message-type
+twitch-eventsub-message-retry
+twitch-eventsub-subscription-type
+twitch-eventsub-subscription-version
+# Telegram, Notion, Typeform, Vercel, Mux, PagerDuty and CircleCI
+x-telegram-bot-api-secret-token
+x-notion-signature
+typeform-signature
+x-vercel-signature
+mux-signature
+x-pagerduty-signature
+circleci-signature
+circleci-event-type

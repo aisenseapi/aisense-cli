@@ -43,10 +43,14 @@ command there. PowerShell and the command prompt leave the path as it is.
 
 ## What a call can carry
 
-A call is a POST with a body of up to 1 000 000 bytes, sent as `application/json`, `text/plain` or
-`application/octet-stream`. Beside `Content-Type`, the headers `Stripe-Signature`, `X-Hub-Signature-256`,
-`X-GitHub-Event` and `X-GitHub-Delivery` reach your service, so it can check who sent the webhook. The answer of your
-service goes back with its status, its content type and up to 5 000 000 bytes.
+A call is a POST with a body of up to 1 000 000 bytes: JSON in any form, `application/x-www-form-urlencoded`,
+`text/plain` or `application/octet-stream`. The headers a sender signs and describes its webhooks with reach your
+service, so it can check who sent them. `src/headers.txt` lists them by sender, among them Stripe, GitHub, GitLab,
+Shopify, Slack, Discord, Linear, Twilio, PayPal and all who use Standard Webhooks. Other headers and cookies stay out.
+
+The answer of your service goes back with its status and up to 5 000 000 bytes. JSON is passed on as JSON, and
+everything else as plain text, HTML with it, so no one can show a web page from a tunnel's address. A redirect is not
+passed on.
 
 ## What the program holds to
 
@@ -101,6 +105,7 @@ holds it to that. A release is built without it.
 | `src/control.rs` | The calls to the API, and the check of the answer before anything connects |
 | `src/forward.rs` | One call to your service, read under a limit |
 | `src/local.rs` | The rules for what may reach the port |
+| `src/headers.rs`, `src/headers.txt` | The headers and the kinds of body that may, and whose each header is |
 | `src/stop.rs` | The wish to stop, heard by one listener for the whole run |
 | `src/keys.rs` | The keys and their verifiers |
 | `licenses.mjs` | Gathers the license texts of the packages the program is compiled from |

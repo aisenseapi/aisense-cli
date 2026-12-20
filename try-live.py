@@ -73,6 +73,16 @@ if one:
         same((got['path'], sha(got['body']), got['headers'].get('stripe-signature'), got['headers'].get('authorization'), got['headers'].get('cookie')), (PATH, sha(body), 't=1,v1=abc', None, None), 'what came in')
         answer.update(status=200, body=b'{"ok":true}'); return 'both ways'
     step('a webhook arrives byte for byte, with its signature header and without the key', exact)
+    def signed():
+        form, page = b'payload=%7B%22type%22%3A%22block_actions%22%7D', b'<p>ok</p>'
+        names = {'X-Slack-Signature': 'v0=abc', 'X-Slack-Request-Timestamp': '1800000000', 'X-Shopify-Hmac-Sha256': 'q83v', 'webhook-signature': 'v1,abc', 'X-Gitlab-Token': 'made-up'}
+        answer.update(status=200, type='text/html; charset=utf-8', body=page)
+        status, raw, headers = one.call(form, Content_Type='application/x-www-form-urlencoded', X_HTTP_Method_Override='DELETE', **{n.replace('-', '_'): v for n, v in names.items()}); got = seen[-1]
+        same((status, raw, headers.get('Content-Type')), (200, page, 'text/plain; charset=utf-8'), 'the answer')
+        same((got['body'], {n: got['headers'].get(n.lower()) for n in names}, got['headers'].get('x-http-method-override')), (form, names, None), 'what came in')
+        answer.update(body=b''); status, raw, headers = one.call(); same((status, raw, headers.get('Content-Type')), (200, b'', None), 'an answer with nothing in it')
+        answer.update(type='application/json', body=b'{"ok":true}'); return 'five headers in, and 200 as plain text back'
+    step('a form arrives with what its sender signs with, and an answer in HTML keeps its status', signed)
     def twenty():
         times = []
         for _ in range(20): t = time.monotonic(); same(one.call()[0], 200, 'a call'); times.append((time.monotonic() - t) * 1000)

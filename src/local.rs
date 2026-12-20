@@ -1,5 +1,6 @@
 //! Rust core for a development connector. The only target is the selected
 //! loopback port and the one path chosen at the keyboard. No DNS or proxy.
+use crate::headers::{body_type, may_pass, BYTES_MAX};
 use std::net::{Ipv4Addr, SocketAddrV4};
 #[derive(Clone, Copy, PartialEq)]
 pub enum Mode {
@@ -60,32 +61,19 @@ impl Local {
             _ => (),
         }
         let mut seen = std::collections::HashSet::new();
+        let mut size = 0;
         for &(h, v) in headers {
-            if !matches!(
-                h,
-                "content-type"
-                    | "stripe-signature"
-                    | "x-hub-signature-256"
-                    | "x-github-event"
-                    | "x-github-delivery"
-            ) || !seen.insert(h)
+            size += h.len() + v.len();
+            if !may_pass(h)
+                || !seen.insert(h)
+                || size > BYTES_MAX
                 || v.len() > 1024
                 || v.is_empty()
                 || !v.bytes().all(|c| (32..=126).contains(&c))
             {
                 return Err("bad header");
             }
-            if h == "content-type"
-                && !matches!(
-                    v.split(';')
-                        .next()
-                        .unwrap_or("")
-                        .trim()
-                        .to_ascii_lowercase()
-                        .as_str(),
-                    "application/json" | "text/plain" | "application/octet-stream"
-                )
-            {
+            if h == "content-type" && !body_type(v) {
                 return Err("bad type");
             }
         }
@@ -147,6 +135,17 @@ mod tests {
                 )
                 .is_err());
         }
+    }
+    #[test]
+    fn many_headers_share_one_limit() {
+        let p = Local::new(9000, "/", Mode::Webhook).unwrap();
+        let (names, value): (Vec<String>, _) = ((0..9).map(|n| format!("x-{n}-signature")).collect(), "v".repeat(1000));
+        let call = |count: usize| {
+            let mut headers = vec![("content-type", "application/x-www-form-urlencoded")];
+            headers.extend(names.iter().take(count).map(|name| (name.as_str(), value.as_str())));
+            p.validate("POST", "/", b"a=1", &headers).is_ok()
+        };
+        assert!(call(8) && !call(9));
     }
     #[test]
     fn preview_read_only() {
