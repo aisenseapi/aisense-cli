@@ -1,0 +1,61 @@
+# The download commands of the guides, typed as a user types them, on each kind of machine, against the latest release.
+# Started by hand.
+name: install
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x64
+            machine: ubuntu-24.04
+            archive: aisense-linux-x64.tar.gz
+          - name: linux-arm64
+            machine: ubuntu-24.04-arm
+            archive: aisense-linux-arm64.tar.gz
+          - name: macos
+            machine: macos-15
+            archive: aisense-macos.tar.gz
+          - name: windows-x64
+            machine: windows-2022
+            archive: aisense-windows-x64.zip
+    steps:
+      - name: As the guide says
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          curl -fsSL "https://github.com/aisenseapi/aisense-cli/releases/latest/download/$ARCHIVE" | tar -xz
+          cd "${ARCHIVE%.tar.gz}"
+          uname -sm
+          ./aisense --version
+          [ "$(./aisense hash_data algorithm=sha256 data=hello --get sha256_hash)" = 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824 ]
+          ./aisense tools qr
+      - name: As the guide says, in Windows PowerShell
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          Set-Location $env:RUNNER_TEMP
+          curl.exe -fsSLO https://github.com/aisenseapi/aisense-cli/releases/latest/download/aisense-windows-x64.zip
+          if ($LASTEXITCODE) { exit 1 }
+          tar.exe -xf aisense-windows-x64.zip
+          if ($LASTEXITCODE) { exit 1 }
+          cd aisense-windows-x64
+          .\aisense.exe --version
+          $hash = .\aisense.exe hash_data algorithm=sha256 data=hello --get sha256_hash
+          if ($hash -ne '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824') { exit 1 }
+          .\aisense.exe tools qr
+          if ($LASTEXITCODE) { exit 1 }
